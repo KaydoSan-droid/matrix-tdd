@@ -109,6 +109,12 @@ class Matrix {
     return new Matrix(result);
   }
 
+  transpose() {
+    return new Matrix(
+      Array.from({ length: this.cols }, (_, j) => Array.from({ length: this.rows }, (_, i) => this._data[i][j]))
+    );
+  }
+
   equals(other, eps = 0) {
     if (!(other instanceof Matrix)) return false;
     if (this.rows !== other.rows || this.cols !== other.cols) return false;
