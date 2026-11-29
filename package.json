@@ -1,0 +1,15 @@
+{
+  "name": "matrix-tdd",
+  "version": "1.0.0",
+  "description": "Лабораторна робота №2: бібліотека операцій над матрицями, розроблена за методикою TDD (Mocha + Chai)",
+  "main": "src/matrix.js",
+  "scripts": {
+    "test": "mocha"
+  },
+  "keywords": ["tdd", "matrix", "mocha", "chai"],
+  "license": "ISC",
+  "devDependencies": {
+    "chai": "^4.5.0",
+    "mocha": "^10.8.2"
+  }
+}
