@@ -89,6 +89,26 @@ class Matrix {
     return new Matrix(this._data.map((row) => row.map((v) => v * k)));
   }
 
+  multiply(other) {
+    this._assertMatrix(other);
+    if (this.cols !== other.rows) {
+      throw new RangeError('Columns of the first matrix must equal rows of the second');
+    }
+    const result = [];
+    for (let i = 0; i < this.rows; i++) {
+      const row = [];
+      for (let j = 0; j < other.cols; j++) {
+        let sum = 0;
+        for (let k = 0; k < this.cols; k++) {
+          sum += this._data[i][k] * other._data[k][j];
+        }
+        row.push(sum);
+      }
+      result.push(row);
+    }
+    return new Matrix(result);
+  }
+
   equals(other, eps = 0) {
     if (!(other instanceof Matrix)) return false;
     if (this.rows !== other.rows || this.cols !== other.cols) return false;
