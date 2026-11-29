@@ -1,6 +1,20 @@
 'use strict';
 
+const SINGULAR_EPS = 1e-12;
+
+const isFiniteNumber = (v) => typeof v === 'number' && Number.isFinite(v);
+
+/**
+ * Матриця дійсних чисел.
+ * Операції, що повертають матрицю, створюють нову й не змінюють операнди
+ * (єдиний виняток — set, який змінює елемент на місці).
+ */
 class Matrix {
+  /**
+   * @param {number[][]} data непорожній прямокутний двовимірний масив скінченних чисел
+   * @throws {TypeError} якщо дані не є двовимірним масивом чисел
+   * @throws {RangeError} якщо матриця порожня або рядки різної довжини
+   */
   constructor(data) {
     if (!Array.isArray(data) || !data.every((row) => Array.isArray(row))) {
       throw new TypeError('Matrix data must be a 2D array');
@@ -11,20 +25,25 @@ class Matrix {
     if (!data.every((row) => row.length === data[0].length)) {
       throw new RangeError('All rows must have the same length');
     }
-    if (!data.every((row) => row.every((v) => typeof v === 'number' && Number.isFinite(v)))) {
+    if (!data.every((row) => row.every(isFiniteNumber))) {
       throw new TypeError('Matrix elements must be finite numbers');
     }
     this._data = data.map((row) => row.slice());
   }
 
+  // ---------- Фабричні методи ----------
+
+  /** Нульова матриця розміром rows x cols. */
   static zeros(rows, cols) {
     return Matrix._filled(rows, cols, 0);
   }
 
+  /** Матриця з одиниць розміром rows x cols. */
   static ones(rows, cols) {
     return Matrix._filled(rows, cols, 1);
   }
 
+  /** Одинична матриця розміром size x size. */
   static identity(size) {
     Matrix._checkSize(size);
     return new Matrix(
@@ -46,6 +65,8 @@ class Matrix {
     }
   }
 
+  // ---------- Властивості та доступ до елементів ----------
+
   get rows() {
     return this._data.length;
   }
@@ -54,41 +75,55 @@ class Matrix {
     return this._data[0].length;
   }
 
+  /** Елемент у рядку i та стовпці j (нумерація з нуля). */
   get(i, j) {
     this._checkIndex(i, j);
     return this._data[i][j];
   }
 
+  /** Змінює елемент на місці й повертає ту саму матрицю. */
   set(i, j, value) {
     this._checkIndex(i, j);
-    if (typeof value !== 'number' || !Number.isFinite(value)) {
+    if (!isFiniteNumber(value)) {
       throw new TypeError('Matrix elements must be finite numbers');
     }
     this._data[i][j] = value;
     return this;
   }
 
-  _checkIndex(i, j) {
-    if (!Number.isInteger(i) || !Number.isInteger(j) || i < 0 || j < 0 || i >= this.rows || j >= this.cols) {
-      throw new RangeError(`Index (${i}, ${j}) is out of range`);
-    }
+  /** Копія елементів у вигляді двовимірного масиву. */
+  toArray() {
+    return this._data.map((row) => row.slice());
   }
 
+  /** Порівняння з іншою матрицею; eps — допустима похибка для кожного елемента. */
+  equals(other, eps = 0) {
+    if (!(other instanceof Matrix)) return false;
+    if (this.rows !== other.rows || this.cols !== other.cols) return false;
+    return this._data.every((row, i) => row.every((v, j) => Math.abs(v - other._data[i][j]) <= eps));
+  }
+
+  // ---------- Арифметика ----------
+
+  /** Поелементна сума. */
   add(other) {
     return this._zipWith(other, (a, b) => a + b);
   }
 
+  /** Поелементна різниця. */
   subtract(other) {
     return this._zipWith(other, (a, b) => a - b);
   }
 
+  /** Множення кожного елемента на число k. */
   scale(k) {
-    if (typeof k !== 'number' || !Number.isFinite(k)) {
+    if (!isFiniteNumber(k)) {
       throw new TypeError('Scalar must be a finite number');
     }
     return new Matrix(this._data.map((row) => row.map((v) => v * k)));
   }
 
+  /** Матричний добуток this · other. */
   multiply(other) {
     this._assertMatrix(other);
     if (this.cols !== other.rows) {
@@ -109,25 +144,28 @@ class Matrix {
     return new Matrix(result);
   }
 
+  /** Транспонована матриця. */
   transpose() {
     return new Matrix(
-      Array.from({ length: this.cols }, (_, j) => Array.from({ length: this.rows }, (_, i) => this._data[i][j]))
+      Array.from({ length: this.cols }, (_, j) =>
+        Array.from({ length: this.rows }, (_, i) => this._data[i][j])
+      )
     );
   }
 
+  // ---------- Лінійна алгебра ----------
+
+  /**
+   * Визначник квадратної матриці (метод Гауса з вибором головного елемента, O(n^3)).
+   * @throws {RangeError} якщо матриця не квадратна
+   */
   determinant() {
-    if (this.rows !== this.cols) {
-      throw new RangeError('Determinant is defined only for square matrices');
-    }
-    // Метод Гауса з вибором головного елемента: O(n^3) замість O(n!)
+    this._assertSquare();
     const n = this.rows;
     const a = this.toArray();
     let det = 1;
     for (let col = 0; col < n; col++) {
-      let pivot = col;
-      for (let r = col + 1; r < n; r++) {
-        if (Math.abs(a[r][col]) > Math.abs(a[pivot][col])) pivot = r;
-      }
+      const pivot = Matrix._findPivot(a, col, n);
       if (a[pivot][col] === 0) return 0;
       if (pivot !== col) {
         [a[pivot], a[col]] = [a[col], a[pivot]];
@@ -144,22 +182,22 @@ class Matrix {
     return det;
   }
 
+  /**
+   * Обернена матриця (метод Гаусса-Жордана).
+   * @throws {RangeError} якщо матриця не квадратна
+   * @throws {Error} якщо матриця вироджена
+   */
   inverse() {
-    if (this.rows !== this.cols) {
-      throw new RangeError('Inverse is defined only for square matrices');
-    }
+    this._assertSquare();
     const n = this.rows;
-    // Розширена матриця [A | E] і метод Гаусса-Жордана
+    // Розширена матриця [A | E]
     const a = this._data.map((row, i) => [
       ...row,
       ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)),
     ]);
     for (let col = 0; col < n; col++) {
-      let pivot = col;
-      for (let r = col + 1; r < n; r++) {
-        if (Math.abs(a[r][col]) > Math.abs(a[pivot][col])) pivot = r;
-      }
-      if (Math.abs(a[pivot][col]) < 1e-12) {
+      const pivot = Matrix._findPivot(a, col, n);
+      if (Math.abs(a[pivot][col]) < SINGULAR_EPS) {
         throw new Error('Matrix is singular and cannot be inverted');
       }
       [a[col], a[pivot]] = [a[pivot], a[col]];
@@ -174,15 +212,26 @@ class Matrix {
     return new Matrix(a.map((row) => row.slice(n)));
   }
 
-  equals(other, eps = 0) {
-    if (!(other instanceof Matrix)) return false;
-    if (this.rows !== other.rows || this.cols !== other.cols) return false;
-    return this._data.every((row, i) => row.every((v, j) => Math.abs(v - other._data[i][j]) <= eps));
+  // ---------- Внутрішні допоміжні методи ----------
+
+  // Індекс рядка з найбільшим за модулем елементом у стовпці col (від рядка col вниз)
+  static _findPivot(a, col, n) {
+    let pivot = col;
+    for (let r = col + 1; r < n; r++) {
+      if (Math.abs(a[r][col]) > Math.abs(a[pivot][col])) pivot = r;
+    }
+    return pivot;
   }
 
   _zipWith(other, fn) {
     this._assertSameShape(other);
     return new Matrix(this._data.map((row, i) => row.map((v, j) => fn(v, other._data[i][j]))));
+  }
+
+  _checkIndex(i, j) {
+    if (!Number.isInteger(i) || !Number.isInteger(j) || i < 0 || j < 0 || i >= this.rows || j >= this.cols) {
+      throw new RangeError(`Index (${i}, ${j}) is out of range`);
+    }
   }
 
   _assertMatrix(other) {
@@ -198,8 +247,10 @@ class Matrix {
     }
   }
 
-  toArray() {
-    return this._data.map((row) => row.slice());
+  _assertSquare() {
+    if (this.rows !== this.cols) {
+      throw new RangeError('Operation is defined only for square matrices');
+    }
   }
 }
 
