@@ -74,6 +74,16 @@ class Matrix {
     }
   }
 
+  add(other) {
+    if (!(other instanceof Matrix)) {
+      throw new TypeError('Argument must be a Matrix');
+    }
+    if (this.rows !== other.rows || this.cols !== other.cols) {
+      throw new RangeError('Matrices must have the same dimensions');
+    }
+    return new Matrix(this._data.map((row, i) => row.map((v, j) => v + other._data[i][j])));
+  }
+
   equals(other, eps = 0) {
     if (!(other instanceof Matrix)) return false;
     if (this.rows !== other.rows || this.cols !== other.cols) return false;
