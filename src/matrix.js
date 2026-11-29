@@ -74,6 +74,12 @@ class Matrix {
     }
   }
 
+  equals(other, eps = 0) {
+    if (!(other instanceof Matrix)) return false;
+    if (this.rows !== other.rows || this.cols !== other.cols) return false;
+    return this._data.every((row, i) => row.every((v, j) => Math.abs(v - other._data[i][j]) <= eps));
+  }
+
   toArray() {
     return this._data.map((row) => row.slice());
   }
