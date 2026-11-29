@@ -75,29 +75,35 @@ class Matrix {
   }
 
   add(other) {
-    if (!(other instanceof Matrix)) {
-      throw new TypeError('Argument must be a Matrix');
-    }
-    if (this.rows !== other.rows || this.cols !== other.cols) {
-      throw new RangeError('Matrices must have the same dimensions');
-    }
-    return new Matrix(this._data.map((row, i) => row.map((v, j) => v + other._data[i][j])));
+    return this._zipWith(other, (a, b) => a + b);
   }
 
   subtract(other) {
-    if (!(other instanceof Matrix)) {
-      throw new TypeError('Argument must be a Matrix');
-    }
-    if (this.rows !== other.rows || this.cols !== other.cols) {
-      throw new RangeError('Matrices must have the same dimensions');
-    }
-    return new Matrix(this._data.map((row, i) => row.map((v, j) => v - other._data[i][j])));
+    return this._zipWith(other, (a, b) => a - b);
   }
 
   equals(other, eps = 0) {
     if (!(other instanceof Matrix)) return false;
     if (this.rows !== other.rows || this.cols !== other.cols) return false;
     return this._data.every((row, i) => row.every((v, j) => Math.abs(v - other._data[i][j]) <= eps));
+  }
+
+  _zipWith(other, fn) {
+    this._assertSameShape(other);
+    return new Matrix(this._data.map((row, i) => row.map((v, j) => fn(v, other._data[i][j]))));
+  }
+
+  _assertMatrix(other) {
+    if (!(other instanceof Matrix)) {
+      throw new TypeError('Argument must be a Matrix');
+    }
+  }
+
+  _assertSameShape(other) {
+    this._assertMatrix(other);
+    if (this.rows !== other.rows || this.cols !== other.cols) {
+      throw new RangeError('Matrices must have the same dimensions');
+    }
   }
 
   toArray() {
