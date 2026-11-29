@@ -2,7 +2,7 @@
 
 class Matrix {
   constructor(data) {
-    this._data = data;
+    this._data = data.map((row) => row.slice());
   }
 
   get rows() {
@@ -14,7 +14,7 @@ class Matrix {
   }
 
   toArray() {
-    return this._data;
+    return this._data.map((row) => row.slice());
   }
 }
 
