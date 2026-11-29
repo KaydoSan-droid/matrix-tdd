@@ -54,6 +54,26 @@ class Matrix {
     return this._data[0].length;
   }
 
+  get(i, j) {
+    this._checkIndex(i, j);
+    return this._data[i][j];
+  }
+
+  set(i, j, value) {
+    this._checkIndex(i, j);
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      throw new TypeError('Matrix elements must be finite numbers');
+    }
+    this._data[i][j] = value;
+    return this;
+  }
+
+  _checkIndex(i, j) {
+    if (!Number.isInteger(i) || !Number.isInteger(j) || i < 0 || j < 0 || i >= this.rows || j >= this.cols) {
+      throw new RangeError(`Index (${i}, ${j}) is out of range`);
+    }
+  }
+
   toArray() {
     return this._data.map((row) => row.slice());
   }
