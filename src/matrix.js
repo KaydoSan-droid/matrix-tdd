@@ -119,21 +119,29 @@ class Matrix {
     if (this.rows !== this.cols) {
       throw new RangeError('Determinant is defined only for square matrices');
     }
-    const a = this._data;
-    const n = a.length;
-    if (n === 1) return a[0][0];
-    if (n === 2) return a[0][0] * a[1][1] - a[0][1] * a[1][0];
-    let det = 0;
-    for (let j = 0; j < n; j++) {
-      det += (j % 2 === 0 ? 1 : -1) * a[0][j] * this._minor(0, j).determinant();
+    // Метод Гауса з вибором головного елемента: O(n^3) замість O(n!)
+    const n = this.rows;
+    const a = this.toArray();
+    let det = 1;
+    for (let col = 0; col < n; col++) {
+      let pivot = col;
+      for (let r = col + 1; r < n; r++) {
+        if (Math.abs(a[r][col]) > Math.abs(a[pivot][col])) pivot = r;
+      }
+      if (a[pivot][col] === 0) return 0;
+      if (pivot !== col) {
+        [a[pivot], a[col]] = [a[col], a[pivot]];
+        det = -det;
+      }
+      det *= a[col][col];
+      for (let r = col + 1; r < n; r++) {
+        const factor = a[r][col] / a[col][col];
+        for (let c = col; c < n; c++) {
+          a[r][c] -= factor * a[col][c];
+        }
+      }
     }
     return det;
-  }
-
-  _minor(i, j) {
-    return new Matrix(
-      this._data.filter((_, r) => r !== i).map((row) => row.filter((_, c) => c !== j))
-    );
   }
 
   equals(other, eps = 0) {
