@@ -82,6 +82,13 @@ class Matrix {
     return this._zipWith(other, (a, b) => a - b);
   }
 
+  scale(k) {
+    if (typeof k !== 'number' || !Number.isFinite(k)) {
+      throw new TypeError('Scalar must be a finite number');
+    }
+    return new Matrix(this._data.map((row) => row.map((v) => v * k)));
+  }
+
   equals(other, eps = 0) {
     if (!(other instanceof Matrix)) return false;
     if (this.rows !== other.rows || this.cols !== other.cols) return false;
