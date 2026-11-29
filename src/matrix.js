@@ -115,6 +115,27 @@ class Matrix {
     );
   }
 
+  determinant() {
+    if (this.rows !== this.cols) {
+      throw new RangeError('Determinant is defined only for square matrices');
+    }
+    const a = this._data;
+    const n = a.length;
+    if (n === 1) return a[0][0];
+    if (n === 2) return a[0][0] * a[1][1] - a[0][1] * a[1][0];
+    let det = 0;
+    for (let j = 0; j < n; j++) {
+      det += (j % 2 === 0 ? 1 : -1) * a[0][j] * this._minor(0, j).determinant();
+    }
+    return det;
+  }
+
+  _minor(i, j) {
+    return new Matrix(
+      this._data.filter((_, r) => r !== i).map((row) => row.filter((_, c) => c !== j))
+    );
+  }
+
   equals(other, eps = 0) {
     if (!(other instanceof Matrix)) return false;
     if (this.rows !== other.rows || this.cols !== other.cols) return false;
