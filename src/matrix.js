@@ -144,6 +144,36 @@ class Matrix {
     return det;
   }
 
+  inverse() {
+    if (this.rows !== this.cols) {
+      throw new RangeError('Inverse is defined only for square matrices');
+    }
+    const n = this.rows;
+    // Розширена матриця [A | E] і метод Гаусса-Жордана
+    const a = this._data.map((row, i) => [
+      ...row,
+      ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)),
+    ]);
+    for (let col = 0; col < n; col++) {
+      let pivot = col;
+      for (let r = col + 1; r < n; r++) {
+        if (Math.abs(a[r][col]) > Math.abs(a[pivot][col])) pivot = r;
+      }
+      if (Math.abs(a[pivot][col]) < 1e-12) {
+        throw new Error('Matrix is singular and cannot be inverted');
+      }
+      [a[col], a[pivot]] = [a[pivot], a[col]];
+      const p = a[col][col];
+      for (let c = 0; c < 2 * n; c++) a[col][c] /= p;
+      for (let r = 0; r < n; r++) {
+        if (r === col) continue;
+        const factor = a[r][col];
+        for (let c = 0; c < 2 * n; c++) a[r][c] -= factor * a[col][c];
+      }
+    }
+    return new Matrix(a.map((row) => row.slice(n)));
+  }
+
   equals(other, eps = 0) {
     if (!(other instanceof Matrix)) return false;
     if (this.rows !== other.rows || this.cols !== other.cols) return false;
